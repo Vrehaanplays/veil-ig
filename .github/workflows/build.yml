@@ -12,7 +12,7 @@ jobs:
       - name: Compile
         run: |
           xcrun --sdk iphoneos clang -arch arm64 -dynamiclib -fobjc-arc -Wall \
-            -miphoneos-version-min=15.0 -framework Foundation -framework UIKit \
+            -miphoneos-version-min=15.0 -framework Foundation -framework UIKit -framework UniformTypeIdentifiers \
             -install_name @rpath/VeilHidden.dylib -o VeilHidden.dylib Veil.m
           codesign -f -s - VeilHidden.dylib
           file VeilHidden.dylib && ls -l VeilHidden.dylib
