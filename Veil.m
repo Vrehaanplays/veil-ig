@@ -35,13 +35,7 @@ static NSString *VeilPrefix(void) {
 
 static BOOL VeilActive(void) {
     if ([[NSUserDefaults standardUserDefaults] boolForKey:kVeilOffKey]) return NO;
-    if (gRevealed) return NO;
-    // If Sparkle's own "reveal hidden chats" is on, show hidden messages too.
-    static BOOL (*sparkle)(void);
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{ sparkle = (BOOL (*)(void))dlsym(RTLD_DEFAULT, "SPKDirectHiddenChatsRevealed"); });
-    if (sparkle && sparkle()) return NO;
-    return YES;
+    return !gRevealed;
 }
 
 static BOOL VeilTextHasPrefix(id value) {
@@ -201,13 +195,18 @@ static void VeilToggleReveal(UILongPressGestureRecognizer *g) {
     [[[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight] impactOccurred];
 }
 
-static void VeilAttachGesture(void) {
+static UIWindow *VeilKeyWindow(void) {
     UIWindow *win = nil;
     for (UIScene *s in UIApplication.sharedApplication.connectedScenes) {
         if ([s isKindOfClass:[UIWindowScene class]]) {
             for (UIWindow *w in ((UIWindowScene *)s).windows) if (w.isKeyWindow) win = w;
         }
     }
+    return win;
+}
+
+static void VeilAttachGesture(void) {
+    UIWindow *win = VeilKeyWindow();
     if (!win) return;
     static const void *kKey = &kKey;
     if (objc_getAssociatedObject(win, kKey)) return;
@@ -248,7 +247,10 @@ __attribute__((constructor)) static void VeilInit(void) {
                         message:@"Couldn't find Instagram's message list, so hiding is off. Tell the developer your Instagram version."
                         preferredStyle:UIAlertControllerStyleAlert];
                     [a addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
-                    [UIApplication.sharedApplication.keyWindow.rootViewController presentViewController:a animated:YES completion:nil];
+                    UIWindow *top = VeilKeyWindow();
+                    UIViewController *vc = top.rootViewController;
+                    while (vc.presentedViewController) vc = vc.presentedViewController;
+                    [vc presentViewController:a animated:YES completion:nil];
                 }
             }
         }];
