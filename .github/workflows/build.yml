@@ -1,0 +1,23 @@
+name: Build VeilHidden.dylib
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile
+        run: |
+          xcrun --sdk iphoneos clang -arch arm64 -dynamiclib -fobjc-arc -Wall \
+            -miphoneos-version-min=15.0 -framework Foundation -framework UIKit \
+            -install_name @rpath/VeilHidden.dylib -o VeilHidden.dylib Veil.m
+          codesign -f -s - VeilHidden.dylib
+          file VeilHidden.dylib && ls -l VeilHidden.dylib
+      - name: Publish as the "latest" release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release delete latest -y --cleanup-tag || true
+          gh release create latest VeilHidden.dylib --title "VeilHidden latest" --notes "Prefix-based DM hiding for Instagram. Import into LiveContainer's Tweaks."
