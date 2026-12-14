@@ -137,6 +137,11 @@ static void VeilScrubPreview(id obj, int depth, NSHashTable *seen) {
     }
 }
 
+static void VeilShowGoose(BOOL walk);
+static void VeilHonk(UIView *near, NSString *word);
+static NSString *VeilHonkWord(void);
+static void VeilGooseParade(void);
+
 #pragma mark - Store
 
 static NSString *const kSeen = @"veil_seen";     // chat title -> last seen time
